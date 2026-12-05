@@ -22,7 +22,7 @@ dpinst*.exe
 # ---------------------------------------------------------------- Fichiers personnels ou locaux
 notes-personnelles.md
 docs/captures/
-assets/logo-source.jpg
+assets/logo-source*.jpg
 *.log
 *.prn
 .env

@@ -121,6 +121,7 @@ est souvent synchronisé par OneDrive.
 ## Personnaliser les impressions
 
 Tout se règle **pour chaque événement**, dans l'admin › **Personnalisation**, avec un aperçu en direct.
+Un clic sur l'aperçu l'agrandit sur tout l'écran, pour vérifier vos images dans le détail sans imprimer.
 
 | Modèle | Impression | Photos |
 |---|---|---|

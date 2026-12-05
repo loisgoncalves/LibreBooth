@@ -4,6 +4,7 @@ using System.Runtime.CompilerServices;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Documents;
+using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Windows.Threading;
@@ -512,31 +513,8 @@ public partial class CustomizationPanel : UserControl
         PreviewBusyText.Visibility = Visibility.Visible;
         try
         {
-            var model = new AttractViewModel(() => { })
-            {
-                Title = KioskViewModel.AttractTitleFor(Services),
-                StartText = Services.Settings.Screens.StartText,
-                Background = ImageLoader.FromFile(Services.CurrentAttractBackground(), decodePixelWidth: 1920),
-                IsReady = true,
-            };
-            var host = new Grid { Width = 1920, Height = 1080, Resources = Theme.CreateResources(palette) };
-            host.SetResourceReference(Panel.BackgroundProperty, "BackgroundBrush");
-            host.SetResourceReference(TextElement.ForegroundProperty, "ForegroundBrush");
-            host.SetResourceReference(TextElement.FontFamilyProperty, "KioskFont");
-            host.Children.Add(new AttractView { DataContext = model });
-
-            var size = new Size(1920, 1080);
-            host.Measure(size);
-            host.Arrange(new Rect(size));
-            // Laisse les liaisons (textes, image, déclencheurs) se mettre en place avant de dessiner.
-            await Dispatcher.Yield(DispatcherPriority.Background);
-            if (version != _previewVersion) return;
-            host.UpdateLayout();
-
-            var bitmap = new RenderTargetBitmap(1280, 720, 64, 64, PixelFormats.Pbgra32);
-            bitmap.Render(host);
-            bitmap.Freeze();
-            PreviewImage.Source = bitmap;
+            var bitmap = await RenderAttractImageAsync(palette, 1280, () => version == _previewVersion);
+            if (bitmap != null) PreviewImage.Source = bitmap;
         }
         catch (Exception ex)
         {
@@ -547,6 +525,77 @@ public partial class CustomizationPanel : UserControl
         {
             if (version == _previewVersion) PreviewBusyText.Visibility = Visibility.Collapsed;
         }
+    }
+
+    /// <summary>
+    /// L'écran d'accueil (1920 × 1080) dessiné à la largeur demandée. Null si l'aperçu n'est plus voulu entre-temps
+    /// (<paramref name="stillWanted"/>).
+    /// </summary>
+    private async Task<ImageSource?> RenderAttractImageAsync(KioskPalette palette, int width, Func<bool> stillWanted)
+    {
+        var model = new AttractViewModel(() => { })
+        {
+            Title = KioskViewModel.AttractTitleFor(Services),
+            StartText = Services.Settings.Screens.StartText,
+            Background = ImageLoader.FromFile(Services.CurrentAttractBackground(), decodePixelWidth: 1920),
+            IsReady = true,
+        };
+        var host = new Grid { Width = 1920, Height = 1080, Resources = Theme.CreateResources(palette) };
+        host.SetResourceReference(Panel.BackgroundProperty, "BackgroundBrush");
+        host.SetResourceReference(TextElement.ForegroundProperty, "ForegroundBrush");
+        host.SetResourceReference(TextElement.FontFamilyProperty, "KioskFont");
+        host.Children.Add(new AttractView { DataContext = model });
+
+        var size = new Size(1920, 1080);
+        host.Measure(size);
+        host.Arrange(new Rect(size));
+        // Laisse les liaisons (textes, image, déclencheurs) se mettre en place avant de dessiner.
+        await Dispatcher.Yield(DispatcherPriority.Background);
+        if (!stillWanted()) return null;
+        host.UpdateLayout();
+
+        var dpi = 96.0 * width / 1920;
+        var bitmap = new RenderTargetBitmap(width, width * 1080 / 1920, dpi, dpi, PixelFormats.Pbgra32);
+        bitmap.Render(host);
+        bitmap.Freeze();
+        return bitmap;
+    }
+
+    // ================================================================ Aperçu agrandi
+
+    private void PreviewFrame_MouseLeftButtonUp(object sender, MouseButtonEventArgs e) => EnlargePreview();
+
+    private void EnlargePreview_Click(object sender, RoutedEventArgs e) => EnlargePreview();
+
+    /// <summary>
+    /// L'aperçu affiché, en grand sur tout l'écran. Il s'affiche tout de suite, puis une version plus nette le remplace :
+    /// l'impression en 2400 px de côté, ou l'écran d'accueil en 1920 × 1080.
+    /// </summary>
+    private void EnlargePreview()
+    {
+        if (_services == null || PreviewImage.Source == null) return;
+        var name = _previewFormats.FirstOrDefault(p => p.IsSelected)?.Name;
+        Func<Task<ImageSource?>> sharper;
+        if (_previewAttract)
+        {
+            var palette = Services.CurrentKioskPalette();
+            sharper = () => RenderAttractImageAsync(palette, 1920, () => true);
+        }
+        else if (_previewTemplate is { } template)
+        {
+            var ev = Services.CurrentEvent;
+            var design = Services.CurrentDesign();
+            sharper = async () =>
+            {
+                var bytes = await Task.Run(() => TemplatePreview.RenderJpeg(Services.Compositor, template, ev.Name, ev.Date, design, 2400));
+                return ImageLoader.FromBytes(bytes);
+            };
+        }
+        else
+        {
+            return;
+        }
+        PreviewWindow.ShowPreview(Window.GetWindow(this), "Aperçu" + (name != null ? " – " + name : ""), PreviewImage.Source, sharper);
     }
 
     /// <summary>Coche un seul choix d'aperçu : les autres sont décochés, même si la liste n'est pas encore affichée.</summary>

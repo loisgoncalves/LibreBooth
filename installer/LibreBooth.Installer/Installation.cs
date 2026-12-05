@@ -224,6 +224,7 @@ internal static class Installation
         {
             progress(84, "Inscription dans Windows…");
             RegisterUninstall(dir, uninstaller, exe, installed);
+            RefreshIcons();
         }
 
         if (options.InstallDriver && !options.TestMode && payload.HasDriver)
@@ -530,6 +531,25 @@ internal static class Installation
         finally
         {
             Marshal.FinalReleaseComObject(shell);
+        }
+    }
+
+    [DllImport("shell32.dll")]
+    private static extern void SHChangeNotify(int eventId, uint flags, IntPtr item1, IntPtr item2);
+
+    /// <summary>
+    /// Après une mise à jour, l'Explorateur garde en cache l'icône des raccourcis : on lui demande de les redessiner,
+    /// pour qu'un changement de logo s'y voie tout de suite.
+    /// </summary>
+    private static void RefreshIcons()
+    {
+        try
+        {
+            SHChangeNotify(0x08000000 /* SHCNE_ASSOCCHANGED */, 0 /* SHCNF_IDLIST */, IntPtr.Zero, IntPtr.Zero);
+        }
+        catch (Exception ex)
+        {
+            Log($"Rafraîchissement des icônes impossible : {ex.Message}");
         }
     }
 

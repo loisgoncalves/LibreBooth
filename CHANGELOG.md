@@ -6,6 +6,19 @@ même. La version installée s'affiche dans l'admin › Système.
 Numéro majeure.fonction.correctif : **majeure** quand les habitudes ou les fichiers de l'utilisateur changent,
 **fonction** pour une nouveauté, **correctif** pour une correction (voir le README, « Numéros de version »).
 
+## 3.3.0 – 05/12/2026
+
+- **Aperçu agrandi** (admin › Personnalisation) : un clic sur l'aperçu, ou le bouton « Agrandir l'aperçu », l'affiche en
+  grand sur tout l'écran, au premier plan, pour vérifier vos propres images, textes et logo dans le détail (sans
+  impression d'essai). L'aperçu s'affiche tout de suite, puis en haute définition (2400 px de côté pour une impression,
+  1920 × 1080 pour l'écran d'accueil). Un clic n'importe où, Échap ou « Fermer » ramène à la page. Le bouton « Aperçu »
+  de l'éditeur de modèle ouvre le même aperçu en grand.
+- **Nouveau logo** : une icône carrée aux coins arrondis, sur fond bleu-vert. Il remplace l'ancien partout : icône de
+  LibreBooth.exe, des raccourcis, de la barre des tâches et des fenêtres, programme d'installation, menu de l'admin,
+  code PIN, choix de l'événement, vérification de l'installation, « À propos » et README.
+- **Raccourcis** : après une mise à jour, le programme d'installation demande à Windows de redessiner les icônes, pour
+  que le nouveau logo s'affiche tout de suite sur le bureau et dans le menu Démarrer.
+
 ## 3.2.2 – 27/11/2026
 
 - **Après « Imprimer »** : dès que l'impression est lancée, « Merci ! » s'affiche, puis l'accueil revient au bout de

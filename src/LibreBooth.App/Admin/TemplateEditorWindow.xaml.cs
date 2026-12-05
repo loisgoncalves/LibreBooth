@@ -459,23 +459,9 @@ public partial class TemplateEditorWindow : Window
         }
     }
 
-    private void ShowImage(string path, string title)
-    {
-        var image = ImageLoader.FromFile(path, decodePixelHeight: 1000);
-        var window = new Window
-        {
-            Title = title,
-            Owner = this,
-            Width = 1100,
-            Height = 860,
-            Topmost = true,
-            WindowStartupLocation = WindowStartupLocation.CenterOwner,
-            Content = new Image { Source = image, Stretch = Stretch.Uniform, Margin = new Thickness(16) },
-        };
-        AdminTheme.Attach(window);
-        window.SetResourceReference(BackgroundProperty, "Admin.Preview");
-        window.ShowDialog();
-    }
+    /// <summary>Aperçu du modèle en grand, sur tout l'écran (comme celui de la page Personnalisation).</summary>
+    private void ShowImage(string path, string title) =>
+        PreviewWindow.ShowPreview(this, title, ImageLoader.FromFile(path, decodePixelHeight: 2000));
 
     private void Save_Click(object sender, RoutedEventArgs e)
     {
