@@ -6,6 +6,23 @@ même. La version installée s'affiche dans l'admin › Système.
 Numéro majeure.fonction.correctif : **majeure** quand les habitudes ou les fichiers de l'utilisateur changent,
 **fonction** pour une nouveauté, **correctif** pour une correction (voir le README, « Numéros de version »).
 
+## 3.4.0 – 05/12/2026
+
+- **Ajuster les images importées** (admin › Personnalisation › Mes images) : après le choix d'un fond (10x15,
+  marque-page), d'un logo ou de l'image d'accueil, une fenêtre « Ajuster l'image » s'ouvre. On y déplace l'image à la
+  souris, on zoome ou dézoome (molette ou curseur), on la tourne d'un quart de tour, on la retourne en miroir et on
+  peut la passer en noir et blanc ou en sépia. Ce qui s'affiche est exactement ce qui sera enregistré.
+- **Dézoom** : si l'image ne couvre plus tout le cadre, le vide est rempli par la même image, agrandie et floutée.
+  « Image entière » montre toute l'image, « Remplir le cadre » revient au recadrage au centre.
+- **Zones photo et textes** : pour les fonds, le gabarit du format s'affiche en transparence par-dessus l'image, pour
+  voir ce qui sera caché par les photos des invités.
+- **Logo** : un cadre à poignées permet de ne garder qu'une partie de l'image (le logo reste transparent autour).
+- **Bouton « Ajuster… »** à côté de chaque image : l'image d'origine est gardée avec ses réglages, on peut donc les
+  reprendre plus tard sans réimporter. Les images importées avant la 3.4.0 s'ajustent à partir de l'image actuelle.
+- Un avertissement s'affiche si l'image est tellement agrandie qu'elle risque d'être floue à l'impression.
+- « Annuler » au premier choix n'importe rien. L'effet noir et blanc ou sépia ne touche que l'image importée, jamais
+  les photos des invités.
+
 ## 3.3.0 – 05/12/2026
 
 - **Aperçu agrandi** (admin › Personnalisation) : un clic sur l'aperçu, ou le bouton « Agrandir l'aperçu », l'affiche en

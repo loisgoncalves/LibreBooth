@@ -119,6 +119,7 @@ internal static class CaptureRunner
             await SnapVersion20(services, kiosk, folder, Note);
             await SnapVersion30(services, kiosk, folder, Note);
             await SnapVersion32(services, kiosk, folder, Note);
+            SnapVersion34(services, folder, Note);
 
             var stats = services.CurrentEvent.Info.Stats;
             Note($"Statistiques de l'événement : {stats.Sessions} sessions, {stats.Photos} photos, {stats.Prints} impressions, {stats.Retakes} série(s) recommencée(s)");
@@ -567,6 +568,53 @@ internal static class CaptureRunner
         }
         await WaitUntil(() => kiosk.Attract.IsReady, 5, "reprise des sessions une fois la place libérée");
         note($"Place libérée : accueil prêt = {kiosk.Attract.IsReady}, avertissement : {kiosk.Attract.OperatorWarning ?? "aucun"}");
+    }
+
+    /// <summary>
+    /// Nouveauté 3.4.0 : l'outil « Ajuster l'image » (fond du 10x15 avec ses zones, dézoomé avec le flou, marque-page en
+    /// sépia, image d'accueil, logo rogné), en clair, puis le fond et le logo en sombre.
+    /// </summary>
+    private static void SnapVersion34(AppServices services, string folder, Action<string> note)
+    {
+        var photo = TemplatePreview.SamplePhotos(1)[0];
+        var postcard = TemplateSeeder.CreatePostcard();
+        var bookmark = TemplateSeeder.CreateBookmark();
+        try
+        {
+            foreach (var (appearance, suffix) in new[] { (AdminAppearance.Light, ""), (AdminAppearance.Dark, "-sombre") })
+            {
+                AdminTheme.Apply(appearance);
+                SnapAdjust(Path.Combine(folder, $"28-ajuster-fond-10x15{suffix}.png"), "Ajuster le fond du 10x15", photo,
+                    new ImageAdjustment { Zoom = 1.3, OffsetX = 0.08 }, crop: false, postcard.Width, postcard.Height, postcard, screen: false);
+                SnapAdjust(Path.Combine(folder, $"28d-ajuster-logo{suffix}.png"), "Ajuster le logo", photo,
+                    new ImageAdjustment { CropX = 0.2, CropY = 0.1, CropWidth = 0.6, CropHeight = 0.7 }, crop: true, 0, 0, null, screen: false);
+                if (appearance == AdminAppearance.Dark) continue;
+
+                SnapAdjust(Path.Combine(folder, "28b-ajuster-fond-dezoome.png"), "Ajuster le fond du 10x15", photo,
+                    new ImageAdjustment { Zoom = 0.55, Effect = ImageEffect.BlackAndWhite }, crop: false, postcard.Width, postcard.Height, postcard, screen: false);
+                SnapAdjust(Path.Combine(folder, "28c-ajuster-marque-page-sepia.png"), "Ajuster le fond du marque-page", photo,
+                    new ImageAdjustment { Effect = ImageEffect.Sepia, Rotation = 90 }, crop: false, bookmark.Width, bookmark.Height, bookmark, screen: false);
+                SnapAdjust(Path.Combine(folder, "28e-ajuster-accueil.png"), "Ajuster l'image de l'écran d'accueil", photo,
+                    new ImageAdjustment { Zoom = 0.8, Mirror = true }, crop: false, CustomizationStore.ScreenWidth, CustomizationStore.ScreenHeight, null, screen: true);
+            }
+            note("Version 3.4.0 : outil « Ajuster l'image » (fonds, accueil, logo) en clair, fond et logo en sombre");
+        }
+        finally
+        {
+            AdminTheme.Apply(services.Settings.AdminAppearance);
+        }
+    }
+
+    private static void SnapAdjust(string path, string title, string source, ImageAdjustment adjustment, bool crop, int width, int height,
+        LayoutDefinition? guide, bool screen)
+    {
+        var window = ImageAdjustWindow.ForCapture(title, source, adjustment, crop, width, height, guide, screen);
+        if (window.Content is FrameworkElement content)
+        {
+            window.Content = null;
+            Render(content, path, 1320, 880);
+        }
+        window.Close();
     }
 
     private static async Task SnapVerification(AppServices services, string folder, string suffix, Action<string>? note)

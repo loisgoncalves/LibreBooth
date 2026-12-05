@@ -146,6 +146,10 @@ En haut de la page, choisissez le **mode** :
      le logo, avec la marge de sécurité de 3 mm ;
   2. dessinez votre fond dans Canva, Photoshop ou Photopea à la même taille ;
   3. **Choisir mon fond** : les photos des invités sont posées par-dessus. Un format sans fond garde le thème.
+  4. la fenêtre **Ajuster l'image** s'ouvre : faites glisser l'image pour la déplacer, molette ou curseur pour zoomer
+     ou dézoomer (le vide est rempli par la même image floutée), tournez d'un quart de tour, miroir, noir et blanc ou
+     sépia. Les zones photo et les textes s'affichent en transparence. Pour le logo, tirez les coins du cadre pour le
+     rogner. L'image d'origine est gardée : **Ajuster…** reprend les réglages plus tard, sans réimporter.
 
 Textes : `{evenement}` est remplacé par le nom de l'événement, `{date}` par 22.11.2026 et `{date_longue}` par
 22 novembre 2026. **Imprimer un essai** imprime le format affiché, avec des photos d'exemple.

@@ -699,7 +699,7 @@ public partial class CustomizationPanel : UserControl
             var file = Design.StoredBackgroundFor(group.Key);
             var path = file == null ? null : Path.Combine(Services.CustomizationFolder, file);
             var has = path != null && File.Exists(path);
-            var name = DesignStyles.IsBookmark(group.Key) ? "Fond du marque-page" : "Fond du 10x15";
+            var name = BackgroundName(group.Key);
             _backgrounds.Add(new BackgroundItem(template, group.Key,
                 $"{name} ({template.Layout.Width} × {template.Layout.Height} px)",
                 has ? "✓ Votre fond est utilisé pour ce format." : "Pas encore d'image : ce format garde la couleur et le décor du thème.",
@@ -737,17 +737,17 @@ public partial class CustomizationPanel : UserControl
         if (dialog.ShowDialog(Window.GetWindow(this)) != true) return;
         try
         {
-            ReadControls();
+            // L'outil « Ajuster l'image » s'ouvre tout de suite : « Annuler » n'importe rien.
             var layout = item.Template.Layout;
-            var result = CustomizationStore.ImportBackground(Services.CurrentEvent.Folder, Customization, item.Style, dialog.FileName, layout.Width, layout.Height);
-            var notes = new List<string> { "Fond importé." };
-            if (result.Cropped)
+            var adjustment = ImageAdjustWindow.AdjustFrame(Window.GetWindow(this), $"Ajuster le {BackgroundName(item.Style).ToLowerInvariant()}",
+                dialog.FileName, new ImageAdjustment(), layout.Width, layout.Height, layout);
+            if (adjustment == null) return;
+            ReadControls();
+            var result = CustomizationStore.ImportBackground(Services.CurrentEvent.Folder, Customization, item.Style, dialog.FileName, layout.Width, layout.Height, adjustment);
+            var notes = new List<string> { "Fond importé. « Ajuster… » permet de reprendre son cadrage." };
+            if (ImageAdjuster.Sharpness(result.SourceWidth, result.SourceHeight, adjustment, layout.Width, layout.Height) < 0.6)
             {
-                notes.Add($"Votre image ({result.SourceWidth} × {result.SourceHeight}) n'a pas les proportions du format ({layout.Width} × {layout.Height}) : elle a été recadrée au centre.");
-            }
-            if (result.SourceWidth < layout.Width * 0.6 || result.SourceHeight < layout.Height * 0.6)
-            {
-                notes.Add("Elle est petite : elle risque d'être floue à l'impression.");
+                notes.Add("Il est très agrandi : il risque d'être flou à l'impression.");
             }
             StatusText.Text = string.Join(" ", notes);
             RefreshBackgrounds();
@@ -759,6 +759,36 @@ public partial class CustomizationPanel : UserControl
             ShowError("Fond impossible à importer : " + ex.Message);
         }
     }
+
+    /// <summary>Reprend le cadrage, la rotation ou l'effet du fond de ce format, depuis l'image d'origine gardée.</summary>
+    private void AdjustBackground_Click(object sender, RoutedEventArgs e)
+    {
+        if ((sender as FrameworkElement)?.Tag is not BackgroundItem item) return;
+        var folder = Services.CurrentEvent.Folder;
+        var key = CustomizationStore.BackgroundKey(item.Style);
+        var file = Design.StoredBackgroundFor(item.Style);
+        var source = CustomizationStore.AdjustableSource(folder, Customization, key, file == null ? null : Path.Combine(Services.CustomizationFolder, file));
+        if (source == null) return;
+        try
+        {
+            var layout = item.Template.Layout;
+            var adjustment = ImageAdjustWindow.AdjustFrame(Window.GetWindow(this), $"Ajuster le {BackgroundName(item.Style).ToLowerInvariant()}",
+                source, CustomizationStore.AdjustmentFor(folder, Customization, key), layout.Width, layout.Height, layout);
+            if (adjustment == null) return;
+            ReadControls();
+            CustomizationStore.ReadjustBackground(folder, Customization, item.Style, layout.Width, layout.Height, adjustment);
+            StatusText.Text = "Fond ajusté.";
+            RefreshBackgrounds();
+            ShowPreviewOf(item.Template);
+        }
+        catch (Exception ex)
+        {
+            _log.Warning(ex, "Ajustement du fond impossible");
+            ShowError("Fond impossible à ajuster : " + ex.Message);
+        }
+    }
+
+    private static string BackgroundName(string style) => DesignStyles.IsBookmark(style) ? "Fond du marque-page" : "Fond du 10x15";
 
     private void RemoveBackground_Click(object sender, RoutedEventArgs e)
     {
@@ -791,6 +821,8 @@ public partial class CustomizationPanel : UserControl
                 ? "Image commune réglée avec une version précédente de LibreBooth (avant la 1.3.0)."
                 : "Pas d'image : l'accueil prend la couleur de fond du thème.";
         RemoveAttractButton.IsEnabled = current != null;
+        // Seule l'image propre à l'événement s'ajuste (pas l'image commune des versions d'avant la 1.3.0).
+        AdjustAttractButton.IsEnabled = own != null;
         AttractThumb.Source = ImageLoader.FromFile(current, decodePixelWidth: 240);
     }
 
@@ -800,16 +832,15 @@ public partial class CustomizationPanel : UserControl
         if (dialog.ShowDialog(Window.GetWindow(this)) != true) return;
         try
         {
+            var adjustment = ImageAdjustWindow.AdjustFrame(Window.GetWindow(this), "Ajuster l'image de l'écran d'accueil", dialog.FileName,
+                new ImageAdjustment(), CustomizationStore.ScreenWidth, CustomizationStore.ScreenHeight, guide: null, screen: true);
+            if (adjustment == null) return;
             ReadControls();
-            var result = CustomizationStore.ImportAttractBackground(Services.CurrentEvent.Folder, Customization, dialog.FileName);
-            var notes = new List<string> { "Image d'accueil ajoutée." };
-            if (result.Cropped)
+            var result = CustomizationStore.ImportAttractBackground(Services.CurrentEvent.Folder, Customization, dialog.FileName, adjustment);
+            var notes = new List<string> { "Image d'accueil ajoutée. « Ajuster… » permet de reprendre son cadrage." };
+            if (ImageAdjuster.Sharpness(result.SourceWidth, result.SourceHeight, adjustment, CustomizationStore.ScreenWidth, CustomizationStore.ScreenHeight) < 0.6)
             {
-                notes.Add($"Votre image ({result.SourceWidth} × {result.SourceHeight}) n'a pas le format 16:9 de l'écran : ses bords sont coupés.");
-            }
-            if (result.SourceWidth < 1280 || result.SourceHeight < 720)
-            {
-                notes.Add("Elle est petite : elle risque d'être floue sur l'écran.");
+                notes.Add("Elle est très agrandie : elle risque d'être floue sur l'écran.");
             }
             StatusText.Text = string.Join(" ", notes);
             RefreshAttract();
@@ -819,6 +850,31 @@ public partial class CustomizationPanel : UserControl
         {
             _log.Warning(ex, "Import de l'image d'accueil impossible");
             ShowError("Image impossible à importer : " + ex.Message);
+        }
+    }
+
+    private void AdjustAttract_Click(object sender, RoutedEventArgs e)
+    {
+        var folder = Services.CurrentEvent.Folder;
+        var source = CustomizationStore.AdjustableSource(folder, Customization, CustomizationStore.AttractKey,
+            CustomizationStore.AttractBackgroundPath(folder, Customization));
+        if (source == null) return;
+        try
+        {
+            var adjustment = ImageAdjustWindow.AdjustFrame(Window.GetWindow(this), "Ajuster l'image de l'écran d'accueil", source,
+                CustomizationStore.AdjustmentFor(folder, Customization, CustomizationStore.AttractKey),
+                CustomizationStore.ScreenWidth, CustomizationStore.ScreenHeight, guide: null, screen: true);
+            if (adjustment == null) return;
+            ReadControls();
+            CustomizationStore.ReadjustAttract(folder, Customization, adjustment);
+            StatusText.Text = "Image d'accueil ajustée.";
+            RefreshAttract();
+            ShowAttractPreview();
+        }
+        catch (Exception ex)
+        {
+            _log.Warning(ex, "Ajustement de l'image d'accueil impossible");
+            ShowError("Image impossible à ajuster : " + ex.Message);
         }
     }
 
@@ -846,6 +902,7 @@ public partial class CustomizationPanel : UserControl
         var has = path != null && File.Exists(path);
         LogoStateText.Text = has ? "✓ Un logo est ajouté aux impressions." : "Pas de logo.";
         RemoveLogoButton.IsEnabled = has;
+        AdjustLogoButton.IsEnabled = has;
         LogoThumb.Source = has ? ImageLoader.FromFile(path, decodePixelHeight: 144) : null;
     }
 
@@ -855,16 +912,43 @@ public partial class CustomizationPanel : UserControl
         if (dialog.ShowDialog(Window.GetWindow(this)) != true) return;
         try
         {
+            var adjustment = ImageAdjustWindow.AdjustCrop(Window.GetWindow(this), "Ajuster le logo", dialog.FileName, new ImageAdjustment());
+            if (adjustment == null) return;
             ReadControls();
-            CustomizationStore.ImportLogo(Services.CurrentEvent.Folder, Customization, dialog.FileName);
+            CustomizationStore.ImportLogo(Services.CurrentEvent.Folder, Customization, dialog.FileName, adjustment);
             RefreshLogo();
-            StatusText.Text = "Logo ajouté.";
+            StatusText.Text = "Logo ajouté. « Ajuster… » permet de le rogner ou de le tourner de nouveau.";
             SchedulePreview();
         }
         catch (Exception ex)
         {
             _log.Warning(ex, "Import du logo impossible");
             ShowError("Logo impossible à importer : " + ex.Message);
+        }
+    }
+
+    private void AdjustLogo_Click(object sender, RoutedEventArgs e)
+    {
+        var folder = Services.CurrentEvent.Folder;
+        var file = Design.LogoFile;
+        var source = CustomizationStore.AdjustableSource(folder, Customization, CustomizationStore.LogoKey,
+            file == null ? null : Path.Combine(Services.CustomizationFolder, file));
+        if (source == null) return;
+        try
+        {
+            var adjustment = ImageAdjustWindow.AdjustCrop(Window.GetWindow(this), "Ajuster le logo", source,
+                CustomizationStore.AdjustmentFor(folder, Customization, CustomizationStore.LogoKey));
+            if (adjustment == null) return;
+            ReadControls();
+            CustomizationStore.ReadjustLogo(folder, Customization, adjustment);
+            RefreshLogo();
+            StatusText.Text = "Logo ajusté.";
+            SchedulePreview();
+        }
+        catch (Exception ex)
+        {
+            _log.Warning(ex, "Ajustement du logo impossible");
+            ShowError("Logo impossible à ajuster : " + ex.Message);
         }
     }
 

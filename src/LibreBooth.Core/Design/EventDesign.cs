@@ -180,6 +180,11 @@ public sealed class EventCustomization
     /// Les couleurs des écrans, elles, viennent toujours de l'apparence des impressions.
     /// </summary>
     public string? AttractBackground { get; set; }
+    /// <summary>
+    /// Depuis la 3.4.0 : image d'origine gardée et réglages (cadrage, rotation, effet) des images importées, par clé
+    /// (« fond-… », « logo », « accueil » : voir <see cref="CustomizationStore"/>). Ignoré par les versions précédentes.
+    /// </summary>
+    public Dictionary<string, AdjustedImage> Images { get; set; } = new();
 
     [JsonIgnore] public bool IsNew { get; set; }
 
@@ -189,6 +194,18 @@ public sealed class EventCustomization
         Templates = Templates.Where(t => !string.IsNullOrWhiteSpace(t)).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
         MaxCopies = Math.Clamp(MaxCopies, 1, MaxCopiesLimit);
         if (string.IsNullOrWhiteSpace(AttractBackground)) AttractBackground = null;
+        Images ??= new();
+        foreach (var key in Images.Where(p => p.Value == null || string.IsNullOrWhiteSpace(p.Value.OriginalFile)).Select(p => p.Key).ToList())
+        {
+            Images.Remove(key);
+        }
+        foreach (var image in Images.Values)
+        {
+            // Un nom de fichier seul : jamais de chemin qui sortirait du dossier de personnalisation.
+            image.OriginalFile = Path.GetFileName(image.OriginalFile);
+            image.Adjustment ??= new ImageAdjustment();
+            image.Adjustment.Normalize();
+        }
         Design ??= ThemeCatalog.CreateDefaultDesign();
         Design.Normalize();
         return this;

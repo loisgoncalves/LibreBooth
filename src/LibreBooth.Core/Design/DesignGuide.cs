@@ -15,7 +15,11 @@ public static class DesignGuide
     private static readonly SKColor LogoStroke = new(0xE0, 0x8A, 0x00);
     private static readonly SKColor SafeStroke = new(0xD6, 0x33, 0x33);
 
-    public static SKImage Render(LayoutDefinition layout)
+    /// <param name="overlay">
+    /// Version à superposer à une image (outil « Ajuster l'image ») : fond transparent, zones photo translucides, sans les
+    /// explications.
+    /// </param>
+    public static SKImage Render(LayoutDefinition layout, bool overlay = false)
     {
         var design = new EventDesign { Decor = DecorStyle.None };
         var withoutLogo = DesignLayout.Compute(layout, design, DecorStyle.None, hasLogo: false);
@@ -25,7 +29,7 @@ public static class DesignGuide
         var info = new SKImageInfo(layout.Width, layout.Height, SKColorType.Rgba8888, SKAlphaType.Premul);
         using var surface = SKSurface.Create(info) ?? throw new InvalidOperationException("Mémoire insuffisante pour le gabarit.");
         var canvas = surface.Canvas;
-        canvas.Clear(SKColors.White);
+        canvas.Clear(overlay ? SKColors.Transparent : SKColors.White);
         var small = bookmark ? 21f : 28f;
 
         // Zones des textes de LibreBooth (on peut les désactiver quand le fond contient déjà les textes),
@@ -50,7 +54,7 @@ public static class DesignGuide
             Label(canvas, "Logo (facultatif)", new SKPoint(logo.MidX, logo.MidY + small * 0.35f), small, LogoStroke, bold: true);
         }
 
-        using (var fill = new SKPaint { Color = PhotoFill, IsAntialias = true })
+        using (var fill = new SKPaint { Color = overlay ? PhotoFill.WithAlpha(0xB0) : PhotoFill, IsAntialias = true })
         using (var stroke = new SKPaint { Color = PhotoStroke, IsAntialias = true, Style = SKPaintStyle.Stroke, StrokeWidth = 4 })
         {
             for (var i = 0; i < withoutLogo.Photos.Count; i++)
@@ -68,7 +72,11 @@ public static class DesignGuide
         var notes = bookmark
             ? new[] { "Marque-page 600 × 1800 px, 300 dpi", "Votre fond passe sous les photos", "Imprimé 2 fois, coupé au milieu" }
             : new[] { "Gabarit 10x15 paysage – 1800 × 1200 px – 300 dpi", "Votre fond (PNG ou JPG) passe sous les photos : les zones bleues seront recouvertes." };
-        if (bookmark)
+        if (overlay)
+        {
+            // Pas d'explications sur l'image : seulement les zones.
+        }
+        else if (bookmark)
         {
             for (var i = 0; i < notes.Length && i < withoutLogo.Photos.Count; i++)
             {

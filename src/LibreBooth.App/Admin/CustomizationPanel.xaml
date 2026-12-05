@@ -146,6 +146,7 @@
                             <TextBlock Style="{DynamicResource Help}" Margin="0,0,0,8">
                                 1. Exportez le gabarit du format. 2. Dessinez votre fond dans Canva ou Photoshop à la même taille.
                                 3. Importez-le : les photos des invités sont posées par-dessus. Un format sans image garde le thème.
+                                « Ajuster… » recadre, zoome, tourne ou passe l'image en noir et blanc, sans la réimporter.
                             </TextBlock>
                             <ItemsControl x:Name="BackgroundsList" Focusable="False">
                                 <ItemsControl.ItemTemplate>
@@ -165,6 +166,8 @@
                                                     <WrapPanel>
                                                         <Button Content="Exporter le gabarit…" infra:AdminUi.Glyph="&#xE896;" Tag="{Binding}" Click="ExportGuide_Click" />
                                                         <Button Content="Choisir mon fond…" infra:AdminUi.Glyph="&#xE8B5;" Tag="{Binding}" Click="ChooseBackground_Click" />
+                                                        <Button Content="Ajuster…" infra:AdminUi.Glyph="&#xE7A8;" Tag="{Binding}" Click="AdjustBackground_Click"
+                                                                IsEnabled="{Binding HasBackground}" ToolTip="Recadrer, zoomer, tourner ou changer l'effet du fond" />
                                                         <Button Content="Retirer" Tag="{Binding}" Click="RemoveBackground_Click" IsEnabled="{Binding HasBackground}" />
                                                     </WrapPanel>
                                                 </StackPanel>
@@ -191,6 +194,8 @@
                                     <TextBlock x:Name="LogoStateText" FontSize="14" Foreground="{DynamicResource Admin.TextMuted}" TextWrapping="Wrap" />
                                     <WrapPanel>
                                         <Button Content="Choisir un logo…" infra:AdminUi.Glyph="&#xE8B5;" Click="ChooseLogo_Click" />
+                                        <Button x:Name="AdjustLogoButton" Content="Ajuster…" infra:AdminUi.Glyph="&#xE7A8;" Click="AdjustLogo_Click"
+                                                ToolTip="Rogner, tourner ou changer l'effet du logo" />
                                         <Button x:Name="RemoveLogoButton" Content="Retirer" Click="RemoveLogo_Click" />
                                     </WrapPanel>
                                     <TextBlock Style="{DynamicResource Help}" Margin="0">
@@ -214,6 +219,8 @@
                                     <TextBlock x:Name="AttractStateText" FontSize="14" Foreground="{DynamicResource Admin.TextMuted}" TextWrapping="Wrap" />
                                     <WrapPanel>
                                         <Button Content="Choisir une image…" infra:AdminUi.Glyph="&#xE8B5;" Click="ChooseAttract_Click" />
+                                        <Button x:Name="AdjustAttractButton" Content="Ajuster…" infra:AdminUi.Glyph="&#xE7A8;" Click="AdjustAttract_Click"
+                                                ToolTip="Recadrer, zoomer, tourner ou changer l'effet de l'image d'accueil" />
                                         <Button x:Name="RemoveAttractButton" Content="Retirer" Click="RemoveAttract_Click" />
                                         <Button Content="Voir l'écran d'accueil" Style="{DynamicResource SubtleButton}" Click="ShowAttractPreview_Click" />
                                     </WrapPanel>

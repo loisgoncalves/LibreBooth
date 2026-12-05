@@ -1,0 +1,138 @@
+<Window x:Class="LibreBooth.App.Admin.ImageAdjustWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:infra="clr-namespace:LibreBooth.App.Infrastructure"
+        Title="Ajuster l'image"
+        Width="1320" Height="880" MinWidth="820" MinHeight="560"
+        WindowStartupLocation="CenterOwner" ShowInTaskbar="False">
+    <!--
+        Ajuster une image importée (fond d'un format, image d'accueil, logo) : cadrage, rotation, miroir, effet, rognage.
+        L'aperçu est dessiné par le même code que le fichier enregistré (ImageAdjuster).
+    -->
+    <Grid x:Name="RootGrid" Background="{DynamicResource Admin.Window}" TextElement.Foreground="{DynamicResource Admin.Text}"
+          TextElement.FontSize="16" TextElement.FontFamily="Segoe UI">
+        <Grid.Resources>
+            <ResourceDictionary Source="/LibreBooth;component/Resources/AdminStyles.xaml" />
+        </Grid.Resources>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <StackPanel Margin="28,20,28,8">
+            <TextBlock x:Name="TitleText" Style="{DynamicResource PageTitle}" Text="Ajuster l'image" />
+            <TextBlock x:Name="HintText" Style="{DynamicResource Help}" Margin="0,4,0,0" TextWrapping="Wrap" />
+        </StackPanel>
+
+        <Grid Grid.Row="1" Margin="28,4,28,16">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="336" />
+            </Grid.ColumnDefinitions>
+
+            <!-- ============================================ Aperçu (fond sombre, comme l'aperçu de Personnalisation) -->
+            <Border x:Name="PreviewArea" Background="{DynamicResource Admin.Preview}" CornerRadius="10" Padding="20" ClipToBounds="True">
+                <Grid>
+                    <!-- Cadrage (fonds, accueil) : glisser pour déplacer, molette pour zoomer -->
+                    <Grid x:Name="FrameHost" Background="Transparent" Cursor="SizeAll"
+                          MouseLeftButtonDown="FrameHost_MouseLeftButtonDown" MouseMove="FrameHost_MouseMove"
+                          MouseLeftButtonUp="FrameHost_MouseLeftButtonUp" MouseWheel="FrameHost_MouseWheel">
+                        <Image x:Name="PreviewImage" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality" />
+                        <Image x:Name="GuideImage" Stretch="Uniform" Opacity="0.8" IsHitTestVisible="False" RenderOptions.BitmapScalingMode="HighQuality" />
+                    </Grid>
+
+                    <!-- Rognage (logo) : l'image entière, et le rectangle gardé avec ses poignées -->
+                    <Canvas x:Name="CropHost" Visibility="Collapsed" SizeChanged="CropHost_SizeChanged" Background="Transparent">
+                        <Canvas.Resources>
+                            <Style TargetType="Thumb">
+                                <Setter Property="Template">
+                                    <Setter.Value>
+                                        <ControlTemplate TargetType="Thumb">
+                                            <Border Background="White" BorderBrush="#1E1E1E" BorderThickness="2" CornerRadius="3" />
+                                        </ControlTemplate>
+                                    </Setter.Value>
+                                </Setter>
+                            </Style>
+                        </Canvas.Resources>
+                        <Image x:Name="CropImage" Stretch="Fill" RenderOptions.BitmapScalingMode="HighQuality" />
+                        <Path x:Name="CropMask" Fill="#A6000000" IsHitTestVisible="False" />
+                        <Border x:Name="CropRect" BorderBrush="White" BorderThickness="2" Background="Transparent" Cursor="SizeAll"
+                                MouseLeftButtonDown="CropRect_MouseLeftButtonDown" MouseMove="CropRect_MouseMove"
+                                MouseLeftButtonUp="CropRect_MouseLeftButtonUp" />
+                        <Thumb x:Name="TopLeftThumb" Width="18" Height="18" Cursor="SizeNWSE" DragDelta="CropThumb_DragDelta" Tag="TL" />
+                        <Thumb x:Name="TopRightThumb" Width="18" Height="18" Cursor="SizeNESW" DragDelta="CropThumb_DragDelta" Tag="TR" />
+                        <Thumb x:Name="BottomLeftThumb" Width="18" Height="18" Cursor="SizeNESW" DragDelta="CropThumb_DragDelta" Tag="BL" />
+                        <Thumb x:Name="BottomRightThumb" Width="18" Height="18" Cursor="SizeNWSE" DragDelta="CropThumb_DragDelta" Tag="BR" />
+                    </Canvas>
+                </Grid>
+            </Border>
+
+            <!-- ============================================ Réglages -->
+            <ScrollViewer Grid.Column="1" Margin="20,0,0,0" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                <!-- Marge à droite : la barre de défilement (petits écrans) ne touche pas le texte -->
+                <StackPanel Margin="0,0,16,0">
+                    <StackPanel x:Name="ZoomPanel">
+                        <TextBlock Style="{DynamicResource SectionTitle}" Text="Cadrage" />
+                        <DockPanel Margin="0,4,0,0">
+                            <TextBlock x:Name="ZoomText" DockPanel.Dock="Right" Width="64" TextAlignment="Right" VerticalAlignment="Center" />
+                            <TextBlock Text="Zoom" VerticalAlignment="Center" Margin="0,0,12,0" />
+                            <Slider x:Name="ZoomSlider" VerticalAlignment="Center" ValueChanged="ZoomSlider_ValueChanged" />
+                        </DockPanel>
+                        <WrapPanel Margin="0,8,0,0">
+                            <Button Content="Remplir le cadre" infra:AdminUi.Glyph="&#xE740;" Click="Fill_Click"
+                                    ToolTip="L'image couvre tout le cadre, centrée (comme avant)" />
+                            <Button Content="Image entière" infra:AdminUi.Glyph="&#xE73F;" Click="Whole_Click"
+                                    ToolTip="Toute l'image est visible ; le reste du cadre reçoit l'image floutée" />
+                        </WrapPanel>
+                        <CheckBox x:Name="GuideCheck" IsChecked="True" Margin="0,10,0,0"
+                                  Checked="GuideCheck_Changed" Unchecked="GuideCheck_Changed">
+                            <TextBlock Text="Montrer les zones photo et les textes" TextWrapping="Wrap" />
+                        </CheckBox>
+                    </StackPanel>
+
+                    <StackPanel x:Name="CropPanel" Visibility="Collapsed">
+                        <TextBlock Style="{DynamicResource SectionTitle}" Text="Rognage" />
+                        <TextBlock Style="{DynamicResource Help}" TextWrapping="Wrap"
+                                   Text="Tirez les coins du cadre blanc pour ne garder qu'une partie du logo, ou déplacez-le." />
+                        <WrapPanel Margin="0,4,0,0">
+                            <Button Content="Tout garder" infra:AdminUi.Glyph="&#xE740;" Click="KeepAll_Click" />
+                        </WrapPanel>
+                    </StackPanel>
+
+                    <TextBlock Style="{DynamicResource SectionTitle}" Text="Rotation" Margin="0,18,0,0" />
+                    <WrapPanel Margin="0,4,0,0">
+                        <Button Content="À gauche" infra:AdminUi.Glyph="&#xE7A7;" Click="RotateLeft_Click" ToolTip="Quart de tour vers la gauche" />
+                        <Button Content="À droite" infra:AdminUi.Glyph="&#xE7A6;" Click="RotateRight_Click" ToolTip="Quart de tour vers la droite" />
+                        <Button Content="Miroir" infra:AdminUi.Glyph="&#xE8AB;" Click="Mirror_Click" ToolTip="Retourner l'image de gauche à droite" />
+                    </WrapPanel>
+
+                    <TextBlock Style="{DynamicResource SectionTitle}" Text="Effet" Margin="0,18,0,0" />
+                    <StackPanel Margin="0,4,0,0">
+                        <RadioButton x:Name="EffectNone" Content="Aucun" GroupName="Effect" Checked="Effect_Checked" Margin="0,2" />
+                        <RadioButton x:Name="EffectBw" Content="Noir et blanc" GroupName="Effect" Checked="Effect_Checked" Margin="0,2" />
+                        <RadioButton x:Name="EffectSepia" Content="Sépia" GroupName="Effect" Checked="Effect_Checked" Margin="0,2" />
+                    </StackPanel>
+                    <TextBlock Style="{DynamicResource Help}" TextWrapping="Wrap" Margin="0,4,0,0"
+                               Text="Seulement pour cette image : les photos des invités gardent leurs couleurs." />
+
+                    <Border x:Name="SharpnessWarning" Style="{DynamicResource WarningBar}" Margin="0,18,0,0" Visibility="Collapsed">
+                        <TextBlock x:Name="SharpnessText" TextWrapping="Wrap" />
+                    </Border>
+                    <TextBlock x:Name="SourceInfoText" Style="{DynamicResource Help}" TextWrapping="Wrap" Margin="0,14,0,0" />
+                    <Button Content="Réinitialiser" infra:AdminUi.Glyph="&#xE72C;" Style="{DynamicResource SubtleButton}" Click="Reset_Click"
+                            HorizontalAlignment="Left" Margin="0,8,0,0" ToolTip="Revenir aux réglages de départ (image recadrée au centre)" />
+                </StackPanel>
+            </ScrollViewer>
+        </Grid>
+
+        <Border Grid.Row="2" Background="{DynamicResource Admin.Sidebar}" BorderBrush="{DynamicResource Admin.Divider}" BorderThickness="0,1,0,0"
+                Padding="20,14,20,14">
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                <Button Content="Annuler" MinWidth="120" IsCancel="True" Click="Cancel_Click" />
+                <Button x:Name="ValidateButton" Content="Valider" MinWidth="140" Style="{DynamicResource AccentButton}" IsDefault="True"
+                        infra:AdminUi.Glyph="&#xE73E;" Click="Validate_Click" Margin="8,0,0,0" />
+            </StackPanel>
+        </Border>
+    </Grid>
+</Window>
